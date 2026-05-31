@@ -8,10 +8,11 @@ from transformers import AutoTokenizer
 from . import symbols
 punctuation = ["!", "?", "…", ",", ".", "'", "-"]
 
+MeCab = None
 try:
     import MeCab
-except ImportError as e:
-    raise ImportError("Japanese requires mecab-python3 and unidic-lite.") from e
+except ImportError:
+    pass
 from num2words import num2words
 
 _CONVRULES = [
@@ -364,7 +365,7 @@ def hira2kata(text: str) -> str:
 
 _SYMBOL_TOKENS = set(list("・、。？！"))
 _NO_YOMI_TOKENS = set(list("「」『』―（）［］[]"))
-_TAGGER = MeCab.Tagger()
+_TAGGER = MeCab.Tagger() if MeCab is not None else None
 
 
 def text2kata(text: str) -> str:
@@ -567,8 +568,16 @@ def distribute_phone(n_phone, n_word):
 # tokenizer = AutoTokenizer.from_pretrained('cl-tohoku/bert-base-japanese-v3')
 
 model_id = 'tohoku-nlp/bert-base-japanese-v3'
-tokenizer = AutoTokenizer.from_pretrained(model_id)
+_tokenizer = None
+
+def _get_tokenizer():
+    global _tokenizer
+    if _tokenizer is None:
+        _tokenizer = AutoTokenizer.from_pretrained(model_id)
+    return _tokenizer
+
 def g2p(norm_text):
+    tokenizer = _get_tokenizer()
 
     tokenized = tokenizer.tokenize(norm_text)
     phs = []
